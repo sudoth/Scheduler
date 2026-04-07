@@ -1,10 +1,12 @@
 from fastapi import FastAPI
 
+from app.db import Base, SessionLocal, engine
+from app.models import Task
 from app.schemas import TaskCreate, TaskRead
 
 app = FastAPI()
 
-tasks: list[TaskRead] = []
+Base.metadata.create_all(bind=engine)
 
 
 @app.get("/")
@@ -19,11 +21,22 @@ def check_health():
 
 @app.get("/tasks", response_model=list[TaskRead])
 def get_tasks():
-    return tasks
+    db = SessionLocal()
+    try:
+        tasks = db.query(Task).all()
+        return tasks
+    finally:
+        db.close()
 
 
 @app.post("/tasks", response_model=TaskRead)
 def create_task(new_task: TaskCreate):
-    task = TaskRead(id=len(tasks), title=new_task.title, is_done=False)
-    tasks.append(task)
-    return task
+    db = SessionLocal()
+    try:
+        task = Task(title=new_task.title, is_done=False)
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        return task
+    finally:
+        db.close()
