@@ -6,8 +6,6 @@ from app.schemas import TaskCreate, TaskRead
 
 app = FastAPI()
 
-Base.metadata.create_all(bind=engine)
-
 
 @app.get("/")
 def read_root():
