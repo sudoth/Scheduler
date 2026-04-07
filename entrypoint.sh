@@ -1,9 +1,17 @@
 #!/bin/sh
 set -e
 
-echo "Waiting for database"
+APP_HOST="${APP_HOST}"
+APP_PORT="${APP_PORT}"
+VENV_PATH="${VENV_PATH}"
 
-until uv run python -c "
+if [ ! -x "$VENV_PATH/bin/uvicorn" ]; then
+    uv venv "$VENV_PATH"
+    uv pip install --python "$VENV_PATH/bin/python" .
+    uv cache clean
+fi
+
+until "$VENV_PATH/bin/python" -c "
 import os
 import pymysql
 
@@ -15,14 +23,11 @@ conn = pymysql.connect(
     database=os.environ['DB_NAME'],
 )
 conn.close()
-print('Database is ready')
+print('Database is started')
 "; do
-    echo "Database is unavailable, retrying"
-    sleep 1
+    sleep 0.25
 done
 
-echo "Starting migrations"
-uv run alembic upgrade head
 
-echo "Starting app"
-exec uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+"$VENV_PATH/bin/alembic" upgrade head
+exec "$VENV_PATH/bin/uvicorn" app.main:app --host "$APP_HOST" --port "$APP_PORT"
