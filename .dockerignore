@@ -1,0 +1,9 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.git
+alembic/versions/__pycache__
+alembic/__pycache__
+app/__pycache__
